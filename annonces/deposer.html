@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="stylesheet" href="style.css">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="config.js"></script><script src="common.js"></script>
+<title>Déposer une annonce</title></head>
+<body>
+<header><h1>Déposer une annonce</h1><a href="index.html">← Voir les annonces</a></header>
+<main>
+<form id="f" class="formulaire">
+  <label>Titre <input name="titre" required maxlength="100"></label>
+  <label>Catégorie <select name="categorie" id="cat" required></select></label>
+  <label>Description <textarea name="description" required maxlength="3000" rows="6"></textarea></label>
+  <label>Prix (€) <span class="aide">Laisser vide si non indiqué</span><input name="prix" type="number" min="0" step="0.01"></label>
+  <label>Ville <input name="ville" maxlength="80"></label>
+  <label>Photo <span class="aide">JPEG, PNG ou WebP, 5 Mo max</span><input name="photo" type="file" accept="image/jpeg,image/png,image/webp"></label>
+  <label>Votre nom ou pseudo <input name="nom" maxlength="80"></label>
+  <label>Contact (e-mail ou téléphone) <span class="aide">Sera affiché sur l'annonce pour que les acheteurs vous contactent.</span><input name="contact" required maxlength="120"></label>
+  <label style="font-weight:normal"><span><input type="checkbox" required> J'accepte que mon annonce et mon contact soient publiés après validation par un modérateur. Le paiement se fait directement entre acheteur et vendeur.</span></label>
+  <button id="envoyer">Envoyer pour validation</button>
+  <div id="msg"></div>
+</form>
+</main>
+<script>
+remplirCategories(document.getElementById("cat"), false);
+const f = document.getElementById("f"), msg = document.getElementById("msg"), btn = document.getElementById("envoyer");
+function info(t, ok) { msg.className = "message " + (ok ? "ok" : "erreur"); msg.textContent = t; }
+
+f.addEventListener("submit", async e => {
+  e.preventDefault();
+  btn.disabled = true;
+  try {
+    const d = new FormData(f);
+    let photo_url = null;
+    const file = d.get("photo");
+    if (file && file.size) {
+      if (file.size > 5 * 1024 * 1024) throw new Error("Photo trop lourde (5 Mo max).");
+      const ext = file.name.split(".").pop().toLowerCase().replace(/[^a-z0-9]/g, "");
+      const chemin = crypto.randomUUID() + "." + ext;
+      const up = await db.storage.from("photos").upload(chemin, file, { contentType: file.type });
+      if (up.error) throw up.error;
+      photo_url = db.storage.from("photos").getPublicUrl(chemin).data.publicUrl;
+    }
+    const { error } = await db.from("annonces").insert({
+      titre: d.get("titre").trim(),
+      categorie: d.get("categorie"),
+      description: d.get("description").trim(),
+      prix: d.get("prix") === "" ? null : Number(d.get("prix")),
+      ville: d.get("ville").trim() || null,
+      nom: d.get("nom").trim() || null,
+      contact: d.get("contact").trim(),
+      photo_url
+    });
+    if (error) throw error;
+    f.reset();
+    info("Merci ! Votre annonce sera publiée après validation par un modérateur.", true);
+  } catch (err) {
+    info("Erreur : " + err.message, false);
+  } finally {
+    btn.disabled = false;
+  }
+});
+</script>
+</body></html>

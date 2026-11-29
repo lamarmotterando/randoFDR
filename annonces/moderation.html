@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="stylesheet" href="style.css">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="config.js"></script><script src="common.js"></script>
+<meta name="robots" content="noindex">
+<title>Modération</title></head>
+<body>
+<header><h1>Modération</h1><span><a href="index.html">Site</a> <button id="deco" class="secondaire" hidden>Déconnexion</button></span></header>
+<main>
+<form id="login" class="formulaire" hidden>
+  <label>E-mail <input name="email" type="email" required></label>
+  <label>Mot de passe <input name="mdp" type="password" required></label>
+  <button>Se connecter</button>
+  <div id="msg"></div>
+</form>
+<div id="zone" hidden>
+  <div class="filtres">
+    <select id="statut">
+      <option value="en_attente">En attente</option>
+      <option value="publiee">Publiées</option>
+      <option value="refusee">Refusées</option>
+    </select>
+  </div>
+  <div id="liste" class="grille"></div>
+</div>
+</main>
+<script>
+const login = document.getElementById("login"), zone = document.getElementById("zone"), liste = document.getElementById("liste");
+const deco = document.getElementById("deco"), statutSel = document.getElementById("statut"), msg = document.getElementById("msg");
+
+async function charger() {
+  const { data, error } = await db.from("annonces").select("*").eq("statut", statutSel.value).order("created_at", { ascending: true });
+  if (error) { liste.replaceChildren(el("p", { class: "message erreur" }, error.message)); return; }
+  liste.replaceChildren(...(data.length ? data.map(a => carte(a, el("div", { class: "actions" },
+    a.statut !== "publiee" ? el("button", { onclick: () => changer(a.id, "publiee") }, "Publier") : null,
+    a.statut !== "refusee" ? el("button", { class: "secondaire", onclick: () => changer(a.id, "refusee") }, "Refuser") : null,
+    el("button", { class: "danger", onclick: () => supprimer(a) }, "Supprimer")
+  ))) : [el("p", { class: "vide" }, "Aucune annonce.")]));
+}
+
+async function changer(id, statut) {
+  const { data, error } = await db.from("annonces").update({ statut }).eq("id", id).select();
+  if (error || !data.length) alert("Échec : " + (error ? error.message : "droits insuffisants (compte non modérateur ?)"));
+  charger();
+}
+
+async function supprimer(a) {
+  if (!confirm("Supprimer définitivement « " + a.titre + " » ?")) return;
+  const { data, error } = await db.from("annonces").delete().eq("id", a.id).select();
+  if (error || !data.length) { alert("Échec : " + (error ? error.message : "droits insuffisants")); return; }
+  if (a.photo_url) await db.storage.from("photos").remove([a.photo_url.split("/photos/").pop()]);
+  charger();
+}
+
+function etat(session) {
+  login.hidden = !!session; zone.hidden = !session; deco.hidden = !session;
+  if (session) charger();
+}
+
+login.addEventListener("submit", async e => {
+  e.preventDefault();
+  const d = new FormData(login);
+  const { error } = await db.auth.signInWithPassword({ email: d.get("email"), password: d.get("mdp") });
+  if (error) { msg.className = "message erreur"; msg.textContent = error.message; }
+});
+deco.addEventListener("click", () => db.auth.signOut());
+statutSel.addEventListener("change", charger);
+db.auth.onAuthStateChange((_e, session) => etat(session));
+</script>
+</body></html>
