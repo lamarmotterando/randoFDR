@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="stylesheet" href="style.css">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="config.js"></script><script src="common.js"></script>
+<title>Petites annonces</title></head>
+<body>
+<header><h1>Petites annonces</h1><a href="deposer.html">+ Déposer une annonce</a></header>
+<main>
+  <p class="aide">Les paiements se font directement entre acheteur et vendeur. Le site n'intervient pas dans les transactions.</p>
+  <div class="filtres">
+    <input id="q" type="search" placeholder="Rechercher…">
+    <select id="cat"></select>
+    <input id="ville" type="search" placeholder="Ville">
+  </div>
+  <div id="liste" class="grille"></div>
+</main>
+<script>
+let annonces = [];
+const liste = document.getElementById("liste");
+remplirCategories(document.getElementById("cat"), true);
+
+function afficher() {
+  const q = document.getElementById("q").value.trim().toLowerCase();
+  const cat = document.getElementById("cat").value;
+  const ville = document.getElementById("ville").value.trim().toLowerCase();
+  const res = annonces.filter(a =>
+    (!q || (a.titre + " " + a.description).toLowerCase().includes(q)) &&
+    (!cat || a.categorie === cat) &&
+    (!ville || (a.ville || "").toLowerCase().includes(ville)));
+  liste.replaceChildren(...(res.length ? res.map(a => carte(a)) : [el("p", { class: "vide" }, "Aucune annonce.")]));
+}
+
+["q", "cat", "ville"].forEach(id => document.getElementById(id).addEventListener("input", afficher));
+
+db.from("annonces").select("*").eq("statut", "publiee").order("created_at", { ascending: false }).limit(500)
+  .then(({ data, error }) => {
+    if (error) { liste.replaceChildren(el("p", { class: "message erreur" }, "Erreur de chargement : " + error.message)); return; }
+    annonces = data; afficher();
+  });
+</script>
+</body></html>
