@@ -7,33 +7,30 @@ Pages :
 - `deposer.html` : formulaire de dépôt (photo optionnelle). L'annonce part en attente.
 - `moderation.html` : connexion modérateur, publier / refuser / supprimer.
 
-## Installation (≈ 15 min)
+## Installation (≈ 5 min)
 
-### 1. Supabase (base de données gratuite)
-1. Créer un compte sur https://supabase.com puis un projet (région Europe).
-2. **SQL Editor** > coller tout `supabase.sql` > **Run**.
-3. **Authentication > Sign In / Providers** : désactiver **Allow new users to sign up** (seuls les comptes que tu crées pourront se connecter).
-4. **Authentication > Users > Add user** : créer ton compte modérateur (e-mail + mot de passe, cocher *Auto confirm*).
-5. **SQL Editor**, rendre ce compte modérateur :
+### 1. Supabase (projet existant du site RandoFDR)
+`config.js` est déjà branché sur ton projet Supabase actuel. Aucun nouveau projet à créer.
+1. Supabase > **SQL Editor** > coller tout `supabase.sql` > **Run**. Le script crée seulement de nouveaux éléments (tables `annonces` et `moderateurs`, bucket `photos`) et s'arrête en erreur, sans rien écraser, si l'un d'eux existe déjà.
+2. Compte modérateur : utiliser un compte existant (Authentication > Users) ou en créer un (**Add user**, cocher *Auto confirm*).
+3. **SQL Editor**, rendre ce compte modérateur :
    ```sql
    insert into public.moderateurs (user_id)
    select id from auth.users where email = 'ton-email@exemple.fr';
    ```
-6. **Project Settings > API** : copier *Project URL* et la clé *anon public* dans `config.js`.
+Seuls les comptes listés dans `moderateurs` peuvent publier, refuser ou supprimer des annonces.
 
-### 2. GitHub Pages (hébergement gratuit)
-1. Mettre ces fichiers à la racine du dépôt (branche `main`).
-2. **Settings > Pages** : Source *Deploy from a branch*, branche `main`, dossier `/ (root)`.
-3. Le site est en ligne à `https://<compte>.github.io/<depot>/`.
+### 2. GitHub Pages
+Le module est dans le dossier `annonces/` du dépôt randoFDR : une fois fusionné, il est en ligne avec le reste du site, à `https://lamarmotterando.github.io/randoFDR/annonces/`.
 
 ### 3. Intégration dans Webnode
 - **Option A, bloc HTML** (si ton offre le permet) : ajouter un bloc *HTML* dans une page et coller :
   ```html
-  <iframe src="https://<compte>.github.io/<depot>/" style="width:100%;height:1400px;border:0"></iframe>
+  <iframe src="https://lamarmotterando.github.io/randoFDR/annonces/" style="width:100%;height:1400px;border:0"></iframe>
   ```
 - **Option B, lien** : ajouter un élément de menu « Petites annonces » qui pointe vers l'adresse GitHub Pages.
 
-Modération : ouvrir `https://<compte>.github.io/<depot>/moderation.html` (non lié depuis le site).
+Modération : ouvrir `https://lamarmotterando.github.io/randoFDR/annonces/moderation.html` (non lié depuis le site).
 
 ## Personnaliser
 - Catégories : `config.js`.
@@ -42,4 +39,3 @@ Modération : ouvrir `https://<compte>.github.io/<depot>/moderation.html` (non l
 ## Limites à connaître
 - Le contact du vendeur est affiché publiquement sur l'annonce publiée (il l'accepte au dépôt).
 - Pas de compte vendeur : pour retirer une annonce, le vendeur te contacte et tu la supprimes depuis la modération.
-- Offre gratuite Supabase : projet mis en pause après 7 jours sans aucune activité (réactivation en un clic).
