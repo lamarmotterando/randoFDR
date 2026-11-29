@@ -11,9 +11,11 @@ button { background: #1a5fb4; color: #fff; border: none; cursor: pointer; }
 button.secondaire { background: #888; }
 button.danger { background: #c01c28; }
 .grille { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; }
-.carte { background: #fff; border: 1px solid #ddd; border-radius: 8px; overflow: hidden; display: flex; flex-direction: column; }
-.carte img, .sans-photo { width: 100%; height: 180px; object-fit: cover; background: #eee; display: flex; align-items: center; justify-content: center; color: #888; }
-.corps { padding: 12px; }
+.carte { min-width: 0; background: #fff; border: 1px solid #ddd; border-radius: 8px; overflow: hidden; display: flex; flex-direction: column; }
+.carte img, .sans-photo { width: 100%; max-width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; background: #eee; }
+.carte img { display: block; }
+.sans-photo { display: flex; align-items: center; justify-content: center; color: #888; }
+.corps { padding: 12px; overflow-wrap: anywhere; }
 .corps h3 { margin: 0 0 4px; font-size: 1.05rem; }
 .prix { font-weight: 700; margin: 0 0 4px; }
 .meta { color: #666; font-size: .85rem; margin: 0 0 8px; }
