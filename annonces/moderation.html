@@ -9,32 +9,41 @@
 <main>
 <form id="login" class="formulaire" hidden>
   <label>E-mail <input name="email" type="email" required></label>
-  <label>Mot de passe <input name="mdp" type="password" required></label>
+  <label>Mot de passe <span class="mdp"><input name="mdp" id="mdp" type="password" required autocomplete="current-password"><button type="button" id="oeil" class="secondaire" aria-label="Afficher le mot de passe" title="Afficher le mot de passe">👁</button></span></label>
   <button>Se connecter</button>
   <div id="msg"></div>
 </form>
 <div id="zone" hidden>
-  <div class="filtres">
-    <select id="statut">
-      <option value="en_attente">En attente</option>
-      <option value="publiee">Publiées</option>
-      <option value="refusee">Refusées</option>
-    </select>
-  </div>
+  <div class="onglets" id="onglets"></div>
+  <div class="filtres"><input id="q" type="search" placeholder="Rechercher (titre, vendeur, contact)…"></div>
   <div id="liste" class="grille"></div>
 </div>
 </main>
 <script>
 const login = document.getElementById("login"), zone = document.getElementById("zone"), liste = document.getElementById("liste");
-const deco = document.getElementById("deco"), statutSel = document.getElementById("statut"), msg = document.getElementById("msg");
+const deco = document.getElementById("deco"), msg = document.getElementById("msg"), onglets = document.getElementById("onglets");
+const STATUTS = [["en_attente", "En attente"], ["publiee", "En ligne"], ["refusee", "Refusées"]];
+let toutes = [], courant = "en_attente";
 
 async function charger() {
-  const { data, error } = await db.from("annonces").select("*").eq("statut", statutSel.value).order("created_at", { ascending: true });
+  const { data, error } = await db.from("annonces").select("*").order("created_at", { ascending: false });
   if (error) { liste.replaceChildren(el("p", { class: "message erreur" }, error.message)); return; }
-  liste.replaceChildren(...(data.length ? data.map(a => carte(a, el("div", { class: "actions" },
+  toutes = data;
+  afficher();
+}
+
+function afficher() {
+  onglets.replaceChildren(...STATUTS.map(([v, t]) => el("button", {
+    class: v === courant ? "actif" : "secondaire",
+    onclick: () => { courant = v; afficher(); }
+  }, t + " (" + toutes.filter(a => a.statut === v).length + ")")));
+  const q = document.getElementById("q").value.trim().toLowerCase();
+  const res = toutes.filter(a => a.statut === courant &&
+    (!q || [a.titre, a.nom, a.contact, a.description].join(" ").toLowerCase().includes(q)));
+  liste.replaceChildren(...(res.length ? res.map(a => carte(a, el("div", { class: "actions" },
     a.statut !== "publiee" ? el("button", { onclick: () => changer(a.id, "publiee") }, "Publier") : null,
-    a.statut !== "refusee" ? el("button", { class: "secondaire", onclick: () => changer(a.id, "refusee") }, "Refuser") : null,
-    el("button", { class: "danger", onclick: () => supprimer(a) }, "Supprimer")
+    a.statut === "en_attente" ? el("button", { class: "secondaire", onclick: () => changer(a.id, "refusee") }, "Refuser") : null,
+    el("button", { class: "danger", onclick: () => supprimer(a) }, a.statut === "publiee" ? "Vendu : supprimer" : "Supprimer")
   ))) : [el("p", { class: "vide" }, "Aucune annonce.")]));
 }
 
@@ -64,7 +73,14 @@ login.addEventListener("submit", async e => {
   if (error) { msg.className = "message erreur"; msg.textContent = error.message; }
 });
 deco.addEventListener("click", () => db.auth.signOut());
-statutSel.addEventListener("change", charger);
+document.getElementById("oeil").addEventListener("click", e => {
+  const champ = document.getElementById("mdp"), visible = champ.type === "password";
+  champ.type = visible ? "text" : "password";
+  e.currentTarget.textContent = visible ? "🙈" : "👁";
+  e.currentTarget.setAttribute("aria-label", visible ? "Masquer le mot de passe" : "Afficher le mot de passe");
+  e.currentTarget.title = e.currentTarget.getAttribute("aria-label");
+});
+document.getElementById("q").addEventListener("input", afficher);
 db.auth.onAuthStateChange((_e, session) => etat(session));
 </script>
 </body></html>
