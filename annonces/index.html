@@ -32,7 +32,7 @@ function afficher() {
 
 ["q", "cat", "ville"].forEach(id => document.getElementById(id).addEventListener("input", afficher));
 
-db.from("annonces").select("*").eq("statut", "publiee").order("created_at", { ascending: false }).limit(500)
+if (exigerMembre()) db.from("annonces").select("*").eq("statut", "publiee").order("created_at", { ascending: false }).limit(500)
   .then(({ data, error }) => {
     if (error) { liste.replaceChildren(el("p", { class: "message erreur" }, "Erreur de chargement : " + error.message)); return; }
     annonces = data; afficher();
