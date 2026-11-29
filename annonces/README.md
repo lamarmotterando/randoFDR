@@ -9,8 +9,8 @@ Pages :
 
 ## Installation (≈ 5 min)
 
-### 1. Supabase (projet existant du site RandoFDR)
-`config.js` est déjà branché sur ton projet Supabase actuel. Aucun nouveau projet à créer.
+### 1. Supabase (projet dédié `ryvaruyiohrmccjdtmpm`)
+`config.js` est branché sur ce projet, séparé des données du club.
 1. Supabase > **SQL Editor** > coller tout `supabase.sql` > **Run**. Le script crée seulement de nouveaux éléments (tables `annonces` et `moderateurs`, bucket `photos`) et s'arrête en erreur, sans rien écraser, si l'un d'eux existe déjà.
 2. Compte modérateur : utiliser un compte existant (Authentication > Users) ou en créer un (**Add user**, cocher *Auto confirm*).
 3. **SQL Editor**, rendre ce compte modérateur :
