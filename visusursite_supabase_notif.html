@@ -1,0 +1,604 @@
+<!DOCTYPE html>
+<html lang="fr">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<title>Visusursite_supabase_notifannulation</title>
+<style>
+/* Charte graphique identique à randos_mois.html */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: #13233a; color: #fff; padding: 10px; }
+h3, .table-container { max-width: 640px; margin: 0 auto; }
+h3 { text-align: center; font-size: 18px; font-weight: 700; margin-bottom: 10px; }
+#toggleBtn { display: block; margin: 0 auto 10px; background: #3a78b5; color: #fff; border: 0; border-radius: 8px; padding: 8px 14px; font-size: 14px; min-height: 40px; cursor: pointer; }
+#toggleBtn:focus-visible, .share-btn:focus-visible { outline: 2px solid #ffd60a; outline-offset: 2px; }
+
+/* ── LIGNES EN CARTES ── */
+table, tbody { display: block; width: 100%; }
+thead { display: none; }
+tr { display: grid; grid-template-columns: 7.5em auto auto 1fr auto; align-items: center; column-gap: 10px; padding: 9px 12px; border-radius: 8px; background: #1e3a5f; margin-bottom: 6px; }
+tr.alt { background: #3a78b5; }
+td { display: block; overflow-wrap: anywhere; }
+td:only-child { grid-column: 1 / -1; }
+.col-date  { grid-column: 1; grid-row: 1 / span 2; color: #ffd60a; font-weight: 700; font-size: 14px; white-space: nowrap; }
+.col-nom   { grid-column: 2 / 5; grid-row: 1; font-size: 15px; min-width: 0; }
+.col-ibp   { grid-column: 5; grid-row: 1; justify-self: end; }
+.col-anim, .col-dist, .col-den { grid-row: 2; font-size: 12px; color: #d6e4f2; margin-top: 3px; }
+.col-anim  { grid-column: 2; }
+.col-dist  { grid-column: 3; white-space: nowrap; }
+.col-den   { grid-column: 4; white-space: nowrap; }
+.share-cell { grid-column: 5; grid-row: 2; justify-self: end; }
+
+/* ── PASTILLE IBP (code officiel) ── */
+.ibp { display: inline-block; font-weight: 700; font-size: 13px; padding: 3px 9px; border-radius: 999px; color: #fff; white-space: nowrap; }
+.ibp-n1 { background: #88c035; }
+.ibp-n2 { background: #0094d1; }
+.ibp-n3 { background: #fbb401; }
+.ibp-n4 { background: #ec2416; }
+.ibp-n5 { background: #2d2a56; border: 1px solid #8f8bc0; }
+.ibp-na { background: #5f6b65; }
+
+/* ── ANNULÉE / MODIFIÉE / REMARQUE ── */
+.annul, .modif-tag { font-weight: 800; margin-left: 6px; letter-spacing: .5px; }
+.annul { color: #ff6b5b; }
+.modif-tag { color: #ffd60a; }
+/* width:0 + min-width:100% : la remarque n'élargit jamais la colonne */
+.remarque { display: block; width: 0; min-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 12px; font-style: italic; color: #d6e4f2; margin-top: 3px; }
+.remarque.modif { color: #ffe27a; }
+.remarque.annul { color: #ffb4a8; font-style: normal; font-weight: 700; margin-left: 0; letter-spacing: 0; }
+
+/* ── PROCHAINE RANDO (clignotante) ── */
+tr.prochaine { outline: 2px solid #ff6b5b; }
+tr.prochaine.flash { background: #ffd60a; }
+tr.prochaine.flash * { color: #13233a; }
+tr.prochaine.flash .ibp { color: #fff; }
+
+/* ── SÉJOURS ── */
+tr.sejour-titre { cursor: pointer; }
+.sejour-arrow { display: inline-block; transition: transform .2s; margin-right: 6px; color: #ffd60a; font-size: 13px; }
+.sejour-arrow.open { transform: rotate(90deg); }
+.sejour-nom  { font-weight: 700; font-size: 15px; }
+.sejour-meta { display: block; font-size: 12px; color: #d6e4f2; margin-top: 3px; }
+tr.rando-enfant { border-left: 4px solid #ffd60a; margin-left: 12px; }
+
+/* ── LIEN DE PARTAGE ── */
+.share-btn { background: none; border: 0; cursor: pointer; font-size: 14px; padding: 2px 4px; border-radius: 6px; opacity: .7; }
+.share-btn:hover { opacity: 1; }
+
+/* ── TOAST ── */
+#toast { display: none; position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); background: #3a78b5; color: #fff; padding: 10px 22px; border-radius: 24px; font-size: 13px; font-weight: 600; z-index: 99999; box-shadow: 0 4px 16px rgba(0,0,0,.25); pointer-events: none; }
+
+@media (max-width: 420px) {
+  tr { grid-template-columns: 6.2em auto auto 1fr auto; column-gap: 8px; padding: 8px; }
+  .col-nom { font-size: 14px; }
+  .col-anim { grid-column: 2 / 5; }
+  .col-dist { grid-column: 2; grid-row: 3; }
+  .col-den  { grid-column: 3; grid-row: 3; }
+  .col-date { grid-row: 1 / span 3; }
+}
+</style>
+
+<h3>DE BELLES RANDOS ...</h3>
+<button id="toggleBtn">Afficher tout le programme</button>
+<div class="table-container">
+  <table id="table">
+    <thead>
+      <tr>
+        <th>Date</th><th>Randonnée</th><th>Animateur</th>
+        <th>IBP</th><th>Distance</th><th>Dénivelé</th>
+        <th>🔗</th>
+      </tr>
+    </thead>
+    <tbody id="tbody"></tbody>
+  </table>
+</div>
+
+<div id="toast">🔗 Lien copié !</div>
+
+<script>
+const SUPABASE_URL = "https://whlxbfnmyqdflmxosfse.supabase.co";
+/* ✅ Clé anon legacy supprimée — remplacer sb_publishable_XXXX par la vraie clé du dashboard Supabase */
+const SUPABASE_KEY = "sb_publishable_M7RxCuGoLU8zdzFSPuZl8A_CvvNMZ-O";
+
+const CHEMIN_PAGE_CONTACTS = "https://www.lamarmottechateaurenard.com/goanim/";
+
+const params  = new URLSearchParams(window.location.search);
+const maxDate = params.get("maxDate") || "2099-12-31";
+  
+let filterEnabled = true;
+let minDisplay    = null;
+let maxDisplay    = null;
+let allRows       = [];
+let toastTimer    = null;
+let todayMs       = null;
+
+/* État de pliage des séjours : id_sejour -> booléen (déplié ?) */
+const sejourOuvert = {};
+
+/* ══ DATES ══════════════════════════════════════════════════════════════ */
+function parseDate(dateStr) {
+  if (!dateStr) return null;
+  const s = String(dateStr).trim();
+  if (/^\d{4}-\d{2}-\d{2}$/.test(s)) {
+    const [yyyy, mm, jj] = s.split("-");
+    const d = new Date(parseInt(yyyy), parseInt(mm) - 1, parseInt(jj));
+    d.setHours(0, 0, 0, 0); return d;
+  }
+  if (/^\d{2}\/\d{2}\/\d{4}$/.test(s)) {
+    const [jj, mm, yyyy] = s.split("/");
+    const d = new Date(parseInt(yyyy), parseInt(mm) - 1, parseInt(jj));
+    d.setHours(0, 0, 0, 0); return d;
+  }
+  return null;
+}
+
+function afficherDate(dateStr) {
+  const d = parseDate(dateStr);
+  return d ? d.toLocaleDateString("fr-FR", { weekday: "short", day: "numeric", month: "short" }) : "";
+}
+
+/* ══ DIVERS ═════════════════════════════════════════════════════════════ */
+function pastilleIBP(val) {
+  const n  = parseFloat(String(val ?? "").trim().replace(",", "."));
+  const ok = isFinite(n) && n >= 0;
+  const sp = document.createElement("span");
+  sp.className   = "ibp ibp-" + (!ok ? "na" : n <= 25 ? "n1" : n <= 50 ? "n2" : n <= 75 ? "n3" : n <= 100 ? "n4" : "n5");
+  sp.textContent = ok ? "IBP " + Math.round(n) : "IBP —";
+  return sp;
+}
+
+function urlContacts(f) {
+  const p = new URLSearchParams();
+  if (f.animateur) p.set("animateur", f.animateur.trim());
+  if (f.nom_rando) p.set("rando", f.nom_rando.trim());
+  return CHEMIN_PAGE_CONTACTS + "?" + p.toString();
+}
+
+/* ══ PARTAGE ════════════════════════════════════════════════════════════ */
+function afficherToast() {
+  const toast = document.getElementById("toast");
+  toast.style.display = "block";
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { toast.style.display = "none"; }, 2200);
+}
+
+function copierLien(event, url) {
+  event.stopPropagation();
+  navigator.clipboard.writeText(url).then(() => {
+    afficherToast();
+  }).catch(() => {
+    prompt("Copiez ce lien :", url);
+  });
+}
+
+/* ══ ANTI-DOUBLONS ══════════════════════════════════════════════════════
+   Une mise à jour peut créer une nouvelle fiche (id différent) pour une
+   rando déjà existante (même date + même nom + même animateur), sans
+   supprimer l'ancienne. On garde la fiche la + RÉCEMMENT MODIFIÉE de
+   chaque groupe (champ Supabase updated_at, maintenu par un trigger SQL) —
+   c'est plus fiable que created_at, qui ne bouge jamais après un UPDATE
+   et peut donc désigner à tort une vieille fiche jamais mise à jour.
+   ═══════════════════════════════════════════════════════════════════ */
+function cleAntiDoublon(f) {
+  return [
+    (f.date_rando || "").trim(),
+    (f.nom_rando  || "").trim().toLowerCase(),
+    (f.animateur  || "").trim().toLowerCase()
+  ].join("||");
+}
+
+function tsModification(f) {
+  const t = f.updated_at ? Date.parse(f.updated_at) : (f.created_at ? Date.parse(f.created_at) : NaN);
+  return isNaN(t) ? 0 : t;
+}
+
+function dedupliquerFiches(fiches) {
+  const groupes = new Map();
+  fiches.forEach(f => {
+    const cle = cleAntiDoublon(f);
+    if (!groupes.has(cle)) groupes.set(cle, []);
+    groupes.get(cle).push(f);
+  });
+
+  const resultat = [];
+  groupes.forEach(liste => {
+    if (liste.length === 1) { resultat.push(liste[0]); return; }
+    liste.sort((a, b) => {
+      const ta = tsModification(a), tb = tsModification(b);
+      if (tb !== ta) return tb - ta; /* la + récemment modifiée en premier */
+      return String(b.id).localeCompare(String(a.id), undefined, { numeric: true }); /* filet de sécurité */
+    });
+    resultat.push(liste[0]); /* on garde la fiche la + à jour, on jette les autres */
+  });
+  return resultat;
+}
+
+/* ══ CHARGEMENT ════════════════════════════════════════════════════════ */
+async function charger() {
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const todayStr = today.toISOString().split("T")[0];
+
+  let fiches = [];
+  try {
+    const resFiches = await fetch(
+  SUPABASE_URL + "/functions/v1/dynamic-handler",
+  {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      action: "getFiches",
+      select: "id,created_at,updated_at,date_rando,nom_rando,animateur,ibp,distance,denivele,statut,heure_rv,parking_covoit,parking_depart,gps,duree,effort,technicite,risque,couts,remarques,profil_png,type,sejour_id,date_fin_sejour",
+      filters: "date_rando=gte." + todayStr + "&date_rando=lte." + maxDate,
+      order: "date_rando.asc"
+    })
+  }
+);
+    if (!resFiches.ok) {
+      const txt = await resFiches.text();
+      throw new Error("fiches HTTP " + resFiches.status + " — " + txt);
+    }
+    fiches = await resFiches.json();
+  } catch(e) {
+    console.error("Erreur chargement fiches:", e);
+    document.getElementById("tbody").innerHTML =
+      "<tr><td colspan='7'>⚠️ Erreur de chargement : " + e.message + "</td></tr>";
+    return;
+  }
+
+  /* Séjours en cours : leur date de début est peut-être déjà passée, mais ils ne
+     sont pas terminés (date_fin_sejour >= aujourd'hui) → on les récupère en plus.
+     Leurs randos à venir sont déjà présentes dans le chargement principal. */
+  try {
+    const resSej = await fetch(
+      SUPABASE_URL + "/functions/v1/dynamic-handler",
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "getFiches",
+          select: "id,created_at,updated_at,date_rando,nom_rando,animateur,ibp,distance,denivele,statut,type,sejour_id,date_fin_sejour",
+          filters: "type=eq.sejour&date_fin_sejour=gte." + todayStr + "&date_rando=lte." + maxDate,
+          order: "date_rando.asc"
+        })
+      }
+    );
+    if (resSej.ok) {
+      const sejEnCours = await resSej.json();
+      const ids = new Set(fiches.map(f => f.id));
+      sejEnCours.forEach(s => { if (!ids.has(s.id)) fiches.push(s); });
+    }
+  } catch(e) { console.warn("Séjours en cours :", e); }
+
+  fiches = dedupliquerFiches(fiches);
+
+  construireTableau(fiches, today);
+}
+
+/* ══ LIGNE RANDO (autonome ou rattachée à un séjour) ════════════════════ */
+function creerLigneRando(f, today, isEnfant) {
+  const tr       = document.createElement("tr");
+  const annulee  = f.statut === "annulée";
+  const modifiee = f.statut === "modifiée";
+  const d        = parseDate(f.date_rando);
+  const diff     = d ? Math.floor((d - today) / 86400000) : null;
+
+  tr.style.cursor = "pointer";
+  const dest = urlContacts(f);
+  tr.addEventListener("click", () => { window.top.location.href = dest; });
+
+  if (d !== null) { tr.dataset.dateValue = d.getTime(); tr.dataset.diff = diff; }
+  if (annulee)    { tr.classList.add("annulee");  tr.dataset.annulee  = "1"; }
+  if (modifiee)   { tr.classList.add("modifiee"); tr.dataset.modifiee = "1"; }
+  if (isEnfant)   { tr.classList.add("rando-enfant"); }
+
+  /* Date */
+  const tdDate = document.createElement("td");
+  tdDate.className   = "col-date";
+  tdDate.textContent = afficherDate(f.date_rando);
+  tr.appendChild(tdDate);
+
+  /* Nom (textContent : aucune donnée insérée en HTML) */
+  const tdNom = document.createElement("td");
+  tdNom.className   = "col-nom";
+  tdNom.textContent = f.nom_rando || "—";
+  if (annulee || modifiee) {
+    const tag = document.createElement("strong");
+    tag.className   = annulee ? "annul" : "modif-tag";
+    tag.textContent = annulee ? "ANNULÉE" : "MODIFIÉE";
+    tdNom.appendChild(tag);
+  }
+
+  /* Remarque (2e ligne) — affichée seulement si renseignée.
+     Annulée → préfixe « Motif : ». textContent : pas d'injection HTML. */
+  const rem = String(f.remarques || "").replace(/\s+/g, " ").trim();
+  if (rem) {
+    const spRem = document.createElement("span");
+    spRem.className   = "remarque" + (annulee ? " annul" : (modifiee ? " modif" : ""));
+    spRem.textContent = annulee ? "Motif : " + rem : rem;
+    spRem.title       = rem;
+    tdNom.appendChild(spRem);
+  }
+  tr.appendChild(tdNom);
+
+  /* Animateur */
+  const tdAnim = document.createElement("td");
+  tdAnim.className   = "col-anim";
+  tdAnim.textContent = "👤 " + (f.animateur || "—");
+  tr.appendChild(tdAnim);
+
+  /* IBP */
+  const tdIBP = document.createElement("td");
+  tdIBP.className = "col-ibp";
+  tdIBP.appendChild(pastilleIBP(f.ibp));
+  tr.appendChild(tdIBP);
+
+  /* Distance */
+  const tdDist = document.createElement("td");
+  tdDist.className   = "col-dist";
+  tdDist.textContent = f.distance ? "📏 " + f.distance + " km" : "";
+  tr.appendChild(tdDist);
+
+  /* Dénivelé */
+  const tdDen = document.createElement("td");
+  tdDen.className   = "col-den";
+  tdDen.textContent = f.denivele ? "⛰ " + f.denivele + " m" : "";
+  tr.appendChild(tdDen);
+
+  /* Partage 🔗 */
+  const tdShare = document.createElement("td");
+  tdShare.classList.add("share-cell");
+  if (!annulee) {
+    const lien = urlContacts(f);
+    const btn  = document.createElement("button");
+    btn.className   = "share-btn";
+    btn.textContent = "🔗";
+    btn.title       = "Copier le lien de cette fiche";
+    btn.onclick     = (e) => copierLien(e, lien);
+    tdShare.appendChild(btn);
+  }
+  tr.appendChild(tdShare);
+
+  return tr;
+}
+
+/* ══ LIGNE TITRE SÉJOUR (repliable) ═════════════════════════════════════ */
+function creerLigneSejour(sej, today, nbRandos) {
+  const tr = document.createElement("tr");
+  tr.classList.add("sejour-titre");
+  tr.dataset.sejourId = sej.id;
+  tr.dataset.sejour   = "1";
+
+  const d    = parseDate(sej.date_rando);
+  const diff = d ? Math.floor((d - today) / 86400000) : null;
+  if (d !== null) { tr.dataset.dateValue = d.getTime(); tr.dataset.diff = diff; }
+
+  const debutAff = afficherDate(sej.date_rando);
+  const finAff   = afficherDate(sej.date_fin_sejour);
+  const dFin     = parseDate(sej.date_fin_sejour);
+  const nbJours  = (dFin && d) ? Math.round((dFin - d) / 86400000) + 1 : null;
+
+  /* Date de fin (ou début si pas de fin) → sert à garder le séjour affiché
+     tant qu'il n'est pas terminé */
+  const dFiltre = dFin || d;
+  if (dFiltre) tr.dataset.endValue = dFiltre.getTime();
+
+  const td = document.createElement("td");
+  td.colSpan   = 7;
+  td.className = "sejour-titre-cell";
+  const span = (cls, txt) => {
+    const e = document.createElement("span");
+    e.className = cls; e.textContent = txt;
+    td.appendChild(e);
+    return e;
+  };
+  span("sejour-arrow", "▶").id = "arrow-sej-" + sej.id;
+  span("sejour-nom", "🏕 " + (sej.nom_rando || "Séjour"));
+  span("sejour-meta",
+    `${debutAff}${finAff ? " → " + finAff : ""}` +
+    `${nbJours ? " · " + nbJours + " j" : ""}` +
+    ` · ${sej.animateur || "—"}` +
+    ` · ${nbRandos} rando${nbRandos > 1 ? "s" : ""}`);
+  tr.appendChild(td);
+
+  tr.addEventListener("click", () => toggleSejour(sej.id));
+  return tr;
+}
+
+function toggleSejour(id) {
+  sejourOuvert[id] = !sejourOuvert[id];
+  const arrow = document.getElementById("arrow-sej-" + id);
+  if (arrow) arrow.classList.toggle("open", sejourOuvert[id]);
+  appliquerVisibiliteEnfants();
+}
+
+/* Affiche/masque les randos d'un séjour selon le pliage ET la visibilité du titre */
+function appliquerVisibiliteEnfants() {
+  allRows.forEach(tr => {
+    if (tr.dataset.enfant !== "1") return;
+    const pid    = tr.dataset.parentSejour;
+    const parent = document.querySelector(`.sejour-titre[data-sejour-id="${pid}"]`);
+    const parentVisible = parent && parent.style.display !== "none";
+    tr.style.display = (sejourOuvert[pid] && parentVisible) ? "" : "none";
+  });
+  alternerCouleurs();
+}
+
+function alternerCouleurs() {
+  allRows.filter(tr => tr.style.display !== "none")
+         .forEach((tr, i) => tr.classList.toggle("alt", i % 2 === 1));
+}
+
+/* ══ TABLEAU ════════════════════════════════════════════════════════════ */
+function construireTableau(fiches, today) {
+  const tbody = document.getElementById("tbody");
+  tbody.innerHTML = "";
+  allRows = [];
+  todayMs = today.getTime();
+
+  /* Séparation : séjours / randos rattachées / randos autonomes */
+  const sejoursById     = {};
+  const enfantsBySejour = {};
+  const autonomes       = [];
+  const sejours         = [];
+
+  fiches.forEach(f => {
+    if (f.type === "sejour") { sejoursById[f.id] = f; sejours.push(f); }
+  });
+  fiches.forEach(f => {
+    if (f.type === "sejour") return;
+    if (f.sejour_id != null && sejoursById[f.sejour_id]) {
+      (enfantsBySejour[f.sejour_id] = enfantsBySejour[f.sejour_id] || []).push(f);
+    } else {
+      autonomes.push(f); /* rando autonome (ou séjour parent absent du jeu de données) */
+    }
+  });
+
+  /* Items de 1er niveau (randos autonomes + séjours), triés par date */
+  const topLevel = [
+    ...autonomes.map(f => ({ kind: "rando",  f })),
+    ...sejours.map(f   => ({ kind: "sejour", f }))
+  ];
+  topLevel.sort((a, b) => {
+    const da = parseDate(a.f.date_rando), db = parseDate(b.f.date_rando);
+    return (da ? da.getTime() : 0) - (db ? db.getTime() : 0);
+  });
+
+  topLevel.forEach(item => {
+    if (item.kind === "rando") {
+      const tr = creerLigneRando(item.f, today, false);
+      tbody.appendChild(tr);
+      allRows.push(tr);
+    } else {
+      const sej     = item.f;
+      const enfants = (enfantsBySejour[sej.id] || []).slice().sort((a, b) => {
+        const da = parseDate(a.date_rando), db = parseDate(b.date_rando);
+        return (da ? da.getTime() : 0) - (db ? db.getTime() : 0);
+      });
+
+      const trSej = creerLigneSejour(sej, today, enfants.length);
+      tbody.appendChild(trSej);
+      allRows.push(trSej);
+
+      enfants.forEach(ef => {
+        const trEf = creerLigneRando(ef, today, true);
+        trEf.dataset.parentSejour = sej.id;
+        trEf.dataset.enfant       = "1";
+        trEf.style.display        = "none"; /* replié par défaut */
+        tbody.appendChild(trEf);
+        allRows.push(trEf);
+      });
+    }
+  });
+
+  alternerCouleurs();
+
+  /* Prochaine rando → clignoter (séjours et randos rattachées exclus) */
+  setTimeout(() => {
+    let prochaineRow = null, minDiff = Infinity;
+    allRows.forEach(tr => {
+      const diff = parseInt(tr.dataset.diff, 10);
+      if (!isNaN(diff) && diff >= 0 && diff < minDiff
+          && !tr.dataset.annulee && !tr.dataset.sejour && tr.dataset.enfant !== "1") {
+        minDiff = diff; prochaineRow = tr;
+      }
+    });
+
+    if (prochaineRow) {
+      prochaineRow.classList.add("prochaine");
+      setInterval(() => prochaineRow.classList.toggle("flash"), 600);
+
+      /* minDisplay = date de la prochaine rando non-annulée (la première qui clignote) */
+      minDisplay = parseInt(prochaineRow.dataset.dateValue, 10);
+
+      /* maxDisplay = date de la 3ème rando autonome à venir (fenêtre de 3 randos,
+         hors séjours et hors randos rattachées) */
+      const aVenir = allRows.filter(tr => {
+        const diff = parseInt(tr.dataset.diff, 10);
+        return !isNaN(diff) && diff >= 0
+            && !tr.dataset.annulee && !tr.dataset.sejour && tr.dataset.enfant !== "1";
+      });
+      if (aVenir.length >= 3)      maxDisplay = parseInt(aVenir[2].dataset.dateValue, 10);
+      else if (aVenir.length > 0)  maxDisplay = parseInt(aVenir[aVenir.length-1].dataset.dateValue, 10);
+
+      /* Étendre minDisplay aux annulées qui précèdent la première non-annulée :
+         une rando annulée dont la date n'est pas encore passée doit apparaître
+         même si elle arrive avant la première rando non-annulée dans le planning. */
+      allRows.forEach(tr => {
+        if (!tr.dataset.annulee) return;
+        if (tr.dataset.enfant === "1") return;
+        const t    = parseInt(tr.dataset.dateValue, 10);
+        const diff = parseInt(tr.dataset.diff, 10);
+        if (!isNaN(diff) && diff >= 0 && t < minDisplay) {
+          minDisplay = t;  /* reculer la borne basse pour inclure cette annulée */
+        }
+      });
+
+      applyFilter();
+    }
+  }, 200);
+}
+
+function applyFilter() {
+  allRows.forEach(tr => {
+    if (tr.dataset.enfant === "1") return; /* géré par le pliage du séjour */
+
+    /* Titre de séjour : reste affiché tant que sa date de fin n'est pas passée */
+    if (tr.dataset.sejour === "1") {
+      if (!filterEnabled) { tr.style.display = ""; return; }
+      const end   = parseInt(tr.dataset.endValue, 10);
+      const start = parseInt(tr.dataset.dateValue, 10);
+      const pasTermine  = isNaN(end) || end >= todayMs;
+      const dansFenetre = maxDisplay === null || isNaN(start) || start <= maxDisplay;
+      tr.style.display = (pasTermine && dansFenetre) ? "" : "none";
+      return;
+    }
+
+    const t = parseInt(tr.dataset.dateValue, 10);
+    if (filterEnabled && minDisplay !== null && maxDisplay !== null) {
+      /* Les annulées sont affichées si leur date tombe dans la fenêtre des 3 prochaines randos */
+      tr.style.display = (t >= minDisplay && t <= maxDisplay) ? "" : "none";
+    } else {
+      tr.style.display = "";
+    }
+  });
+  appliquerVisibiliteEnfants();
+}
+
+document.getElementById("toggleBtn").onclick = () => {
+  filterEnabled = !filterEnabled;
+  applyFilter();
+  document.getElementById("toggleBtn").textContent =
+    filterEnabled ? "Afficher tout le programme" : "Afficher 3 randos";
+};
+
+charger();
+</script>
+<script defer src="./rando-analytics.js"></script>
+<script>
+(function () {
+  let derniere = 0;
+  function envoyerHauteur() {
+    let bas = 0;
+    for (const el of document.body.children) {
+      if (el.tagName === 'SCRIPT') continue;
+      const r = el.getBoundingClientRect();
+      const mb = parseFloat(getComputedStyle(el).marginBottom) || 0;
+      bas = Math.max(bas, r.bottom + window.scrollY + mb);
+    }
+    const h = Math.ceil(bas);
+    if (h !== derniere) {
+      derniere = h;
+      parent.postMessage({ type: 'randofdr-height', height: h }, '*');
+    }
+  }
+  // Changements de contenu (bouton 3 lignes / toutes, données Supabase…)
+  new MutationObserver(envoyerHauteur).observe(document.body, {
+    childList: true, subtree: true, attributes: true, characterData: true
+  });
+  window.addEventListener('load', envoyerHauteur);
+  window.addEventListener('resize', envoyerHauteur);
+  document.addEventListener('click', () => setTimeout(envoyerHauteur, 50));
+  envoyerHauteur();
+})();
+</script>
