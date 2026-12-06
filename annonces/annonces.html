@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="stylesheet" href="style.css">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="config.js"></script><script src="common.js"></script>
+<title>Annonces</title>
+<style>
+#liste{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:16px;padding:16px;max-width:1100px;margin:0 auto}
+.carte{border:1px solid #ccc;border-radius:8px;overflow:hidden;background:#fff;display:flex;flex-direction:column}
+.carte img{width:100%;aspect-ratio:4/3;object-fit:cover;background:#eee}
+.carte .corps{padding:10px;display:flex;flex-direction:column;gap:4px}
+.carte h2{font-size:1.05em;margin:0}
+.carte .prix{font-weight:bold}
+.carte .meta{font-size:.85em;color:#666}
+.carte p{margin:4px 0;font-size:.9em;white-space:pre-wrap}
+#vide{text-align:center;padding:24px;color:#666}
+</style></head>
+<body>
+<header><h1>Annonces</h1></header>
+<main>
+  <div id="liste"></div>
+  <div id="vide" hidden>Aucune annonce.</div>
+</main>
+<script>
+if (exigerMembre()) charger();
+
+function esc(s) {
+  return String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+
+async function charger() {
+  const { data, error } = await db.from("annonces").select("*").order("created_at", { ascending: false });
+  const liste = document.getElementById("liste"), vide = document.getElementById("vide");
+  if (error) { vide.hidden = false; vide.textContent = "Erreur : " + error.message; return; }
+  if (!data || !data.length) { vide.hidden = false; return; }
+  liste.innerHTML = data.map(a => `
+    <article class="carte">
+      ${a.photo_url ? `<img src="${esc(a.photo_url)}" alt="" loading="lazy">` : ""}
+      <div class="corps">
+        <h2>${esc(a.titre)}</h2>
+        <div class="prix">${a.prix == null ? "Prix non indiqué" : Number(a.prix).toLocaleString("fr-FR", {style:"currency", currency:"EUR"})}</div>
+        <div class="meta">${esc(a.categorie)}${a.ville ? " · " + esc(a.ville) : ""}</div>
+        <p>${esc(a.description)}</p>
+        <div class="meta">${a.nom ? esc(a.nom) + " · " : ""}${esc(a.contact)}</div>
+      </div>
+    </article>`).join("");
+}
+</script>
+</body></html>
