@@ -1,0 +1,48 @@
+diff --git a/index.html b/index.html
+index a940402..b01f3c1 100644
+--- a/index.html
++++ b/index.html
+@@ -486,6 +486,21 @@ if (dropZone) {
+   });
+ }
+ 
++/* GPX → parking départ : le premier point du tracé remplit le parking (le mode manuel reste actif) */
++document.getElementById('gpxFile')?.addEventListener('change', async ev => {
++  const file = ev.target.files[0];
++  if (!file) return;
++  try {
++    const xml = new DOMParser().parseFromString(await file.text(), 'text/xml');
++    const pt = xml.querySelector('trkpt') || xml.querySelector('rtept') || xml.querySelector('wpt');
++    const lat = parseFloat(pt?.getAttribute('lat'));
++    const lon = parseFloat(pt?.getAttribute('lon'));
++    if (isNaN(lat) || isNaN(lon)) return;
++    if (window._appPrete) await window._appPrete;
++    window._setParkingDepart?.(lat, lon);
++  } catch (e) { console.warn('GPX → parking départ :', e); }
++});
++
+ /* Validation technicité et risque */
+ function validerIntervalle(inputId, erreurId) {
+   const input  = document.getElementById(inputId);
+diff --git a/js/carteParking.js b/js/carteParking.js
+index 6390c69..d8bc7a1 100644
+--- a/js/carteParking.js
++++ b/js/carteParking.js
+@@ -69,6 +69,17 @@ export function initCarte(){
+      → si parking connu : pointDepart = Châteaurenard */
+   window._majPointDepart = majPointDepart
+ 
++  /* Parking départ rando posé depuis l'extérieur (import GPX).
++     Même enchaînement que chercherLieu ; l'adresse est remplie par calculRoute → majAdresse.
++     Le mode manuel (recherche, drag du marker) reste actif ensuite. */
++  window._setParkingDepart = (lat, lon) => {
++    marker.setLatLng([lat, lon])
++    map.setView([lat, lon], 13)
++    window.coordsParking = lat + "," + lon
++    calculRoute([lat, lon])
++    afficherMeteo(lat, lon)
++  }
++
+   const champAutre = document.getElementById("nouveauParking")
+   if(champAutre){
+     champAutre.addEventListener("keydown", e => {
