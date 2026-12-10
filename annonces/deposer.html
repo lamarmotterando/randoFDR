@@ -42,17 +42,17 @@ f.addEventListener("submit", async e => {
   btn.disabled = true;
   try {
     const d = new FormData(f);
-    let photo_url = null;
     const file = d.get("photo");
-    if (file && file.size) {
-      if (file.size > 20 * 1024 * 1024) throw new Error("Photo trop lourde (20 Mo max).");
-      const photo = await recadrerPhoto(file);
-      const chemin = crypto.randomUUID() + ".jpg";
-      const up = await db.storage.from("photos").upload(chemin, photo, { contentType: "image/jpeg" });
-      if (up.error) throw up.error;
-      photo_url = db.storage.from("photos").getPublicUrl(chemin).data.publicUrl;
-    }
+    if (file && file.size > 20 * 1024 * 1024) throw new Error("Photo trop lourde (20 Mo max).");
+
+    const id = crypto.randomUUID();
+    const chemin = id + ".jpg";
+    const photo_url = (file && file.size)
+      ? db.storage.from("photos").getPublicUrl(chemin).data.publicUrl
+      : null;
+
     const { error } = await db.from("annonces").insert({
+      id,
       titre: d.get("titre").trim(),
       categorie: d.get("categorie"),
       description: d.get("description").trim(),
@@ -63,6 +63,12 @@ f.addEventListener("submit", async e => {
       photo_url
     });
     if (error) throw error;
+
+    if (file && file.size) {
+      const photo = await recadrerPhoto(file);
+      const up = await db.storage.from("photos").upload(chemin, photo, { contentType: "image/jpeg" });
+      if (up.error) throw up.error;
+    }
     f.reset();
     info("Merci ! Votre annonce sera publiée après validation par un modérateur.", true);
   } catch (err) {

@@ -48,6 +48,13 @@ insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_typ
 values ('photos', 'photos', true, 5242880, array['image/jpeg','image/png','image/webp']);
 
 create policy "photos_depot" on storage.objects for insert
-  with check (bucket_id = 'photos');
+  with check (
+    bucket_id = 'photos'
+    and exists (
+      select 1 from public.annonces a
+      where a.statut = 'en_attente'
+        and name = a.id::text || '.jpg'
+    )
+  );
 create policy "photos_suppr" on storage.objects for delete
   using (bucket_id = 'photos' and public.est_moderateur());
