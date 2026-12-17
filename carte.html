@@ -712,8 +712,7 @@ async function preparer() {
 /* ══ FERMETURE ══ */
 $("btn-fermer").addEventListener("click", () => {
   window.close();
-  setTimeout(() => { location.href = "goanim.html?id=" + ID; }, 300);   // si l'onglet ne peut pas être fermé
-});
+  setTimeout(() => { location.href = "goanim.html" + (D?.nom ? "?rando=" + encodeURIComponent(D.nom) : ""); }, 300);   // si l'onglet ne peut pas être fermé
 
 /* ══ DÉMARRAGE ══ */
 (async function () {
