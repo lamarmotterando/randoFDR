@@ -667,3 +667,16 @@ Champs manquants : le message s'affiche juste sous le bloc Envoi, dans le flux d
 
 ## nouvelle Edge notifier-annulation
 Cette Edge envoie un mail aux membres du club pour notifier une annulation de sortie
+
+### Lien « Carte de suivi » dans l'événement Agenda
+
+Si la fiche a un tracé GPX (`fiches.profil_data.la`), la description de l'événement Google Agenda se termine par une ligne :
+
+`🗺 Carte de suivi : https://lamarmotterando.github.io/randoFDR/carte.html?id=<id de la fiche>#k=<clé club>`
+
+- **Qui l'écrit** : `dynamic-handler` (`calendarCreate` et `calendarUpdate`, fonction `calculerLienSuivi`) et, chaque nuit en filet de sécurité, `reconcile-calendar`. Le lien est toujours calculé côté serveur ; une valeur envoyée par le navigateur est ignorée.
+- **Quand** : seulement si la fiche a un tracé, n'est pas annulée et si le secret `CLE_CLUB` est défini. Sans GPX, pas de ligne : c'est normal. Sans `id`, la fiche est retrouvée par date + nom + animateur (égalité exacte, fiche unique).
+- **Ordre d'envoi** (`envoiRando.js`) : e-mail ‖ fiche, puis tracé (`profil`), puis agenda en dernier, pour que le tracé soit en base au moment du calcul du lien.
+- **Règle de maintenance** : les constantes `URL_CARTE` et `MARQUE_LIEN` doivent rester identiques dans `dynamic-handler` et `reconcile-calendar`, sinon la réconciliation « corrige » la description chaque nuit.
+- **Sécurité** : le lien contient la clé club ; l'agenda doit rester privé (accessible uniquement par lien privé).
+- **Diagnostic** : `select id, nom_rando, statut, gcal_event_id, jsonb_array_length(profil_data->'la') as nb_points from fiches where nom_rando ilike '%nom%';` puis logs de `dynamic-handler`.
