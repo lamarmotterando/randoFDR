@@ -108,8 +108,7 @@ majeure suivante indiquée dans le message (ex. `@v6` → `@v7`), puis de vérif
 
 - Les données importantes sont protégées **par la base** (Supabase), pas seulement par le code :
   `date_rando` et `nom_rando` obligatoires, pas deux fiches avec la même date + nom + animateur.
-- Les bibliothèques externes sont **figées** (Chart.js 4.6.1, Leaflet 1.9.4, html2pdf 0.10.1) :
-  elles ne changent jamais sans un commit. Exception connue : `journal.html` charge
-  `supabase-js@2` sans version précise (page admin seulement) — à figer lors d'une prochaine modification.
+- Les bibliothèques externes sont **figées** (Chart.js 4.6.1, Leaflet 1.9.4, html2pdf 0.10.1,
+  supabase-js 2.45.4) : elles ne changent jamais sans un commit.
 - Chaque bug corrigé reçoit **son test** dans `tests/tests.py`, pour qu'il ne revienne pas sans être vu.
 - Une fiche FDR est rattachée au planning **par son identifiant**, choisi par l'animateur — jamais devinée.
