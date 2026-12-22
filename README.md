@@ -121,71 +121,100 @@ Le cycle de vie d'une randonnée :
 ---
 
 ## Arborescence
-Les fichiers old_* (archives) ne sont pas décrits.
 
+État du dépôt au 22/12/2026. ⚠️ = fichier qu'aucune page du dépôt ne charge, ou doublon ; `old_*` = archives.
+
+```text
 randoFDR/
-├── .github/workflows/tests.yml          # Tests automatiques (GitHub Actions) à chaque commit
-├── tests/
-│   ├── tests.py                         # Tests de l'application
-│   └── controle_site.py                 # Contrôle du site en ligne
-├── README.md                            # Ce document
-├── PROCEDURE.md                         # Procédures d'exploitation / maintenance
-│
-├── index.html                           # Formulaire de saisie FDR
-├── planningFDR.html                     # Planning des sorties, modification par code, participants
-├── planning_gestion.html                # Interface admin (auth Supabase)
-├── goanim.html                          # Feuille de route de la prochaine sortie
-├── meteo.html                           # Météo au départ (veille, jour J, lendemain)
-├── randonnees-club.html                 # Archive des randonnées
-├── recherche_rando.html                 # Recherche d'une sortie (nom / animateur)
-├── profil.html                          # Profil altimétrique interactif d'une fiche (?id=)
-├── carte.html                           # Carte de suivi GPS sur le terrain (tracé GPX, IGN)
-├── carteRandos.html                     # Carte des randonnées
-├── carte_saison.html                    # Carte des sorties de la saison (1/09 → 31/08)
-├── dashboard.html                       # Tableau de bord de la saison
-├── journal.html                         # Journal des actions + résultats des tests (admin)
-├── status_system.html                   # Statut des services (admin)
-├── verifcalendar.html                   # Contrôle fiches ↔ Google Calendar (lecture seule)
-├── visusursite_supabase_notif.html      # Visualisation / notifications
-├── pres_fdr.html                        # Présentation de l'application
-├── diaporama.html                       # Diaporama
-├── test_geocodage.html                  # Test du géocodage IGN des fiches sans GPS (lecture seule)
-├── randoFDR/carte_saison.html           # ⚠️ Doublon probable de carte_saison.html (à vérifier)
-│
-├── manifest.json                        # Manifest PWA
-├── sw.js                                # Service Worker de DÉSACTIVATION (purge les caches randofdr-v…, puis se désinscrit)
-├── sw-carte.js                          # Service Worker de carte.html uniquement
-├── rando-analytics.js                   # Statistiques de fréquentation anonymes
-│
+├── .github/workflows/
+│   └── tests.yml                           # Tests automatiques : à chaque commit et chaque lundi
+├── annonces/
+│   ├── index.html                          # Petites annonces : liste, recherche, filtres
+│   ├── annonces.html                       # Vignettes des annonces (photo, date)
+│   ├── deposer.html                        # Dépôt d'une annonce
+│   ├── moderation.html                     # Validation des annonces (modérateurs)
+│   ├── common.js                           # Fonctions communes, clé des annonces
+│   ├── config.js                           # Projet Supabase dédié, catégories
+│   ├── style.css                           # Styles des annonces
+│   ├── supabase.sql                        # Création des tables et des droits
+│   ├── maj-acces-membres.sql               # Accès réservé aux membres (clé)
+│   └── README.md                           # Installation du module
 ├── css/
-│   ├── style.css                        # Styles du formulaire et des pages
-│   └── carteRandos.css                  # Styles de carteRandos.html
-├── icons/
-│   ├── icon-192.png
-│   └── icon-512.png
+│   ├── style.css                           # Styles du formulaire et des pages
+│   ├── carteRandos.css                     # ⚠️ Non référencé
+│   └── old_style.css                       # ⚠️ Non référencé (archive)
 ├── data/
-│   ├── randos.js                        # Liste des randonnées (autocomplétion)
-│   ├── randos.json
-│   ├── randosCoords.js                  # Coordonnées des randonnées
-│   └── parkings.js                      # Parkings de covoiturage
-└── js/
-    ├── app.js                           # Orchestrateur du formulaire
-    ├── envoiRando.js
-    ├── formManager.js
-    ├── menuAnimateurs.js
-    ├── menuParkings.js
-    ├── carteParking.js
-    ├── covoiturage.js
-    ├── gpxAnalyse.js
-    ├── gpxManuel.js
-    ├── profilAltitude.js
-    ├── meteoRando.js
-    ├── rechercheRandos.js
-    ├── resumeRando.js
-    ├── horairesRando.js
-    ├── carteRandos.js
-    ├── Randoscoordsglobal.js            # Non référencé (voir Maintenance)
-    └── lib/leaflet/                     # Leaflet local (leaflet.js, leaflet.css) pour carte.html
+│   ├── parkings.js                         # Parkings de covoiturage
+│   ├── randos.js                           # Noms des randonnées (autocomplétion)
+│   ├── randos.json                         # Même liste au format JSON (contrôlée par la supervision)
+│   └── randosCoords.js                     # ⚠️ Non référencé — coordonnées des randonnées
+├── icons/
+│   ├── icon-192.png                        # Icône PWA
+│   └── icon-512.png                        # Icône PWA
+├── js/
+│   ├── app.js                              # Orchestrateur du formulaire
+│   ├── envoiRando.js                       # Rattachement au planning et envoi (fiche, e-mail, agenda)
+│   ├── formManager.js                      # Sauvegarde locale, validation des champs
+│   ├── menuAnimateurs.js                   # Liste des animateurs
+│   ├── menuParkings.js                     # Liste des parkings
+│   ├── carteParking.js                     # Carte et géolocalisation du parking de départ
+│   ├── covoiturage.js                      # Coûts de covoiturage
+│   ├── gpxAnalyse.js                       # Analyse de la trace GPX
+│   ├── gpxManuel.js                        # Saisie manuelle sans GPX
+│   ├── profilAltitude.js                   # Profil altimétrique
+│   ├── meteoRando.js                       # Météo de la sortie
+│   ├── rechercheRandos.js                  # Autocomplétion des noms de randos
+│   ├── resumeRando.js                      # Résumé texte
+│   ├── horairesRando.js                    # Calcul des horaires
+│   ├── carteRandos.js                      # ⚠️ Non référencé
+│   ├── Randoscoordsglobal.js               # ⚠️ Non référencé
+│   ├── old_app.js                          # Archive
+│   ├── old_carteParking.js                 # Archive
+│   ├── old_envoiRando.js                   # Archive
+│   └── lib/leaflet/
+│       ├── leaflet.js                      # Leaflet local, pour carte.html
+│       └── leaflet.css                     # Styles de Leaflet
+├── randoFDR/
+│   └── carte_saison.html                   # ⚠️ Ancienne version de carte_saison.html (à supprimer ?)
+├── tests/
+│   ├── tests.py                            # Tests avec de fausses données
+│   └── controle_site.py                    # Contrôle du site réel (lecture seule)
+│
+├── index.html                              # Formulaire de saisie FDR
+├── planningFDR.html                        # Planning, modification par code e-mail, participants
+├── goanim.html                             # Feuille de route de la prochaine sortie
+├── carte.html                              # Carte de suivi GPS sur le terrain (clé club ou clé carte)
+├── profil.html                             # Profil altimétrique interactif (?id=)
+├── meteo.html                              # Météo au départ de la prochaine sortie
+├── randonnees-club.html                    # Archive des randonnées
+├── recherche_rando.html                    # Recherche par nom ou animateur
+├── randos_mois.html                        # Randonnées du mois
+├── carteRandos.html                        # Carte de la saison 2025-2026 (données fixes)
+├── carte_saison.html                       # Carte des sorties de la saison
+├── visusursite_supabase_notif.html         # Planning affiché sur le site, avec annulations
+├── pres_fdr.html                           # Présentation de l'application
+├── diaporama.html                          # Diaporama
+│
+├── planning_gestion.html                   # Administration des fiches (admin)
+├── journal.html                            # Journal des actions et résultats des tests (admin)
+├── status_system.html                      # Supervision des services (admin)
+├── dashboard.html                          # Tableau de bord de la saison
+├── verifcalendar.html                      # Contrôle fiches ↔ Google Agenda (lecture seule)
+├── test_geocodage.html                     # Test du géocodage des fiches sans GPS
+│
+├── manifest.json                           # Manifeste PWA
+├── sw.js                                   # Désactivation de l'ancien Service Worker
+├── sw-carte.js                             # Service Worker de carte.html (hors réseau)
+├── rando-analytics.js                      # Statistiques de fréquentation anonymes
+│
+├── README.md                               # Ce document
+├── PROCEDURE.md                            # Procédures : tester, mettre en ligne, réparer
+│
+├── old_index.html                          # Archive
+├── old3_index.html                         # Archive
+└── old_visusursite_supabase_notif.html     # Archive
+```
+
 ## Pages
 Page	Rôle	Accès
 index.html	Saisie et envoi d'une feuille de route	Membres (Webnode, clé club)
@@ -307,7 +336,7 @@ Les fonctions publiques appelées sans jeton (ex. `get-animateurs`, `calendar-li
 - **Nouvelle Edge Function publique** : lister explicitement les colonnes renvoyées, ne jamais faire de `select *` sur une table contenant des données personnelles.
 - **Nouvelle action d'écriture** dans `dynamic-handler` : vérifier une authentification (JWT admin ou clé service_role) pour toute action destructrice ou d'envoi.
 - **Service Worker** : depuis le 09/10/2026, `sw.js` ne met plus rien en cache (il purge les anciens caches `randofdr-v…` puis se désinscrit) → **plus de `CACHE_NAME` à incrémenter**. Seul `sw-carte.js` (carte de suivi) utilise un cache : incrémenter sa constante `VERSION` si `carte.html` ou `js/lib/leaflet/` change.
-- **Fichiers non référencés dans le dépôt** : `css/old_style.css`, `js/Randoscoordsglobal.js`. Vérifier qu'aucune page Webnode ne les charge avant de les supprimer.
+- **Fichiers non référencés dans le dépôt** : `css/old_style.css`, `css/carteRandos.css`, `js/carteRandos.js`, `js/Randoscoordsglobal.js`, `data/randosCoords.js`. Vérifier qu'aucune page Webnode ne les charge avant de les supprimer.
 
 ---
 ## Sécurité oct2026
