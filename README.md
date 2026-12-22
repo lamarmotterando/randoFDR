@@ -327,6 +327,8 @@ Les fonctions publiques appelées sans jeton (ex. `get-animateurs`, `calendar-li
 | Confirmation des participants | `confirmation-participants` | **une seule** confirmation par fiche |
 
 - La **clé club** est transmise par les iframes de l'espace membres Webnode (`…#k=…`) et comparée au secret Supabase `CLE_CLUB`. Le fragment `#` n'est jamais envoyé au serveur.
+- La **clé carte** (secret `CLE_CARTE`, 22/12/2026) est en **lecture seule** : elle permet uniquement à `profil` (action `get`) de renvoyer le tracé GPS. C'est la seule clé présente dans l'agenda Google, qui est public. Elle doit toujours être différente de `CLE_CLUB`.
+- `profil_data` (tracé GPS) n'est pas lisible par `getFiches` : uniquement par `profil`, avec la clé club ou la clé carte.
 
 ### Administration
 - `planning_gestion.html` utilise Supabase Auth. Les écritures sont contrôlées par RLS (rôle `admin` dans `app_metadata`). `delete-fiche`, `get-animateurs-admin` et `calendarDelete` vérifient le rôle admin côté serveur.
@@ -345,17 +347,18 @@ Les fonctions publiques appelées sans jeton (ex. `get-animateurs`, `calendar-li
 - Seules les **nouvelles clés** sont actives : publishable côté front, `sb_secret_…` côté serveur (`SUPA_SERVICE_ROLE_KEY_NEW`). Les anciennes clés JWT sont désactivées.
 - Aucune clé secrète ni la clé club n'existe dans l'historique Git (vérifié en octobre 2026).
 - 2FA obligatoire sur les comptes GitHub (dépôts et accès au dashboard Supabase) et sur les comptes Google associés.
-- Bibliothèques CDN à **version figée** (`supabase-js@2`, `chart.js@4`, `leaflet@1.9.4`).
+- Bibliothèques CDN à **version figée** (`supabase-js@2.45.4`, `chart.js@4.6.1`, `leaflet@1.9.4`).
 
 ### Opérations courantes
-- **Rotation de la clé club** : au départ d'un animateur ou une fois par saison. Générer une nouvelle clé (`openssl rand -hex 24`), puis la mettre à jour aux **trois** endroits : le secret Supabase `CLE_CLUB`, l'iframe du formulaire et l'iframe de `randonnees-club`.
+- **Rotation de la clé club** : au départ d'un animateur ou une fois par saison. Générer une nouvelle clé (`openssl rand -hex 24`), puis la mettre à jour aux **trois** endroits : le secret Supabase `CLE_CLUB`, l'iframe du formulaire (`index.html`) et l'iframe de `goanim.html`. L'agenda n'est pas concerné.
+- **Rotation de la clé carte** : changer le secret `CLE_CARTE`, puis lancer `reconcile-calendar` pour réécrire les liens de l'agenda (les randos de plus de 7 jours ne sont pas mises à jour).
 - **Mise à jour du front** : `git push` suffit (aucun cache Service Worker à invalider). Si `carte.html` ou Leaflet change, incrémenter `VERSION` dans `sw-carte.js`.
 - **Sauvegarde** : dump quotidien de la base (rôles, schéma, données) par GitHub Actions, dans un dépôt **privé** distinct.
 
 ### Secrets Supabase (non versionnés)
 
 SUPABASE_URL, SUPA_SERVICE_ROLE_KEY_NEW
-CLE_CLUB, CRON_SECRET
+CLE_CLUB, CLE_CARTE, CRON_SECRET
 GOOGLE_CLIENT_EMAIL, GOOGLE_PRIVATE_KEY, GOOGLE_CALENDAR_ID
 RESEND_API_KEY
 
@@ -672,11 +675,11 @@ Cette Edge envoie un mail aux membres du club pour notifier une annulation de so
 
 Si la fiche a un tracé GPX (`fiches.profil_data.la`), la description de l'événement Google Agenda se termine par une ligne :
 
-`🗺 Carte de suivi : https://lamarmotterando.github.io/randoFDR/carte.html?id=<id de la fiche>#k=<clé club>`
+`🗺 Carte de suivi : https://lamarmotterando.github.io/randoFDR/carte.html?id=<id de la fiche>#k=<clé carte>`
 
 - **Qui l'écrit** : `dynamic-handler` (`calendarCreate` et `calendarUpdate`, fonction `calculerLienSuivi`) et, chaque nuit en filet de sécurité, `reconcile-calendar`. Le lien est toujours calculé côté serveur ; une valeur envoyée par le navigateur est ignorée.
-- **Quand** : seulement si la fiche a un tracé, n'est pas annulée et si le secret `CLE_CLUB` est défini. Sans GPX, pas de ligne : c'est normal. Sans `id`, la fiche est retrouvée par date + nom + animateur (égalité exacte, fiche unique).
+- **Quand** : seulement si la fiche a un tracé, n'est pas annulée et si le secret `CLE_CARTE` est défini. Sans GPX, pas de ligne : c'est normal. Sans `id`, la fiche est retrouvée par date + nom + animateur (égalité exacte, fiche unique).
 - **Ordre d'envoi** (`envoiRando.js`) : e-mail ‖ fiche, puis tracé (`profil`), puis agenda en dernier, pour que le tracé soit en base au moment du calcul du lien.
 - **Règle de maintenance** : les constantes `URL_CARTE` et `MARQUE_LIEN` doivent rester identiques dans `dynamic-handler` et `reconcile-calendar`, sinon la réconciliation « corrige » la description chaque nuit.
-- **Sécurité** : le lien contient la clé club ; l'agenda doit rester privé (accessible uniquement par lien privé).
+- **Sécurité** : l'agenda est **public**. Le lien contient la clé carte (lecture seule), **jamais la clé club**. Aucun téléphone personnel ne doit figurer dans l'agenda : `reconcile-calendar` n'en écrit plus et retire ceux précédés de 📱 dans les randos.
 - **Diagnostic** : `select id, nom_rando, statut, gcal_event_id, jsonb_array_length(profil_data->'la') as nb_points from fiches where nom_rando ilike '%nom%';` puis logs de `dynamic-handler`.
